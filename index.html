@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2"/></svg>
+      <div>
+        <h1 data-i18n="app.title">Wi-Fi Monitor</h1>
+        <p id="adapterLine" class="muted">—</p>
+      </div>
+    </div>
+    <div class="tools">
+      <span class="live" id="livePill" title=""><i></i><span id="liveText">…</span></span>
+      <button class="ghost" id="alertBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+        <span id="alertText">—</span>
+      </button>
+      <div class="dropdown" id="langDrop">
+        <button class="ghost" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span id="langShort">EN</span>
+          <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <ul class="menu" id="langMenu" role="listbox"></ul>
+      </div>
+      <button class="ghost icon" id="themeBtn" type="button" data-i18n-attr="title:theme" aria-label="Theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="banner hidden" id="locBanner"><span data-i18n="loc.notice"></span><button class="ghost small" id="locBtn" type="button" data-i18n="loc.open"></button></div>
+    <div class="banner info hidden" id="vpnBanner"></div>
+
+    <section class="kpis">
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpi.signal">Signal</span>
+        <div class="kpi-main">
+          <div class="bars" id="bars"><i></i><i></i><i></i><i></i><i></i></div>
+          <strong id="kSignal">—</strong>
+        </div>
+        <span class="kpi-sub" id="kSignalSub">—</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpi.distance">Distance</span>
+        <strong class="kpi-value" id="kDistance">—</strong>
+        <span class="kpi-sub" data-i18n="dist.note"></span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpi.ping">Ping</span>
+        <strong class="kpi-value" id="kPing">—</strong>
+        <span class="kpi-sub" id="kGateway">—</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpi.link">Link speed</span>
+        <strong class="kpi-value" id="kLink">—</strong>
+        <span class="kpi-sub" id="kRadio">—</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpi.down">Download</span>
+        <strong class="kpi-value rx" id="kRx">—</strong>
+        <span class="kpi-sub" id="kRxTotal">—</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpi.up">Upload</span>
+        <strong class="kpi-value tx" id="kTx">—</strong>
+        <span class="kpi-sub" id="kTxTotal">—</span>
+      </article>
+    </section>
+
+    <section class="card prox-card">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="prox.title">Wi-Fi Radar</h2>
+          <p class="muted" data-i18n="prox.sub"></p>
+        </div>
+        <div class="head-actions prox-controls">
+          <span class="chip" id="proxTrend">—</span>
+          <select class="ghost small" id="envSelect" aria-label="Environment">
+            <option value="2.2" data-i18n="prox.env.open">Open space</option>
+            <option value="3.0" selected data-i18n="prox.env.home">Home (1 wall)</option>
+            <option value="3.8" data-i18n="prox.env.thick">Thick walls</option>
+          </select>
+          <button class="ghost small" id="calBtn" type="button" data-i18n="prox.cal">Calibrate at 1 m</button>
+          <button class="ghost small hidden" id="calResetBtn" type="button" data-i18n="prox.calReset">Reset</button>
+        </div>
+      </header>
+      <div class="radar-layout">
+        <div class="radar-wrap">
+          <canvas id="radarCanvas"></canvas>
+          <div class="radar-tip hidden" id="radarTip"></div>
+        </div>
+        <div class="radar-side">
+          <div class="radar-readout">
+            <div>
+              <span class="kpi-label" data-i18n="kpi.distance">Distance</span>
+              <strong class="radar-dist" id="proxDistBig">—</strong>
+              <span class="muted" id="proxDelta">—</span>
+            </div>
+            <div class="radar-legend">
+              <span><i class="leg-dot router"></i><b data-i18n="prox.router">Router</b></span>
+              <span><i class="leg-dot you"></i><b data-i18n="prox.you">You</b></span>
+              <span><i class="leg-dot node"></i><b data-i18n="dev.col.device">Device</b></span>
+            </div>
+          </div>
+          <div class="prox-chart-wrap">
+            <canvas id="proxChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <header class="card-head">
+          <div><h2 data-i18n="traffic.title">Traffic</h2><p class="muted" data-i18n="traffic.sub"></p></div>
+          <div class="legend"><span class="rx-dot"></span><span data-i18n="kpi.down"></span><span class="tx-dot"></span><span data-i18n="kpi.up"></span></div>
+        </header>
+        <canvas id="chart"></canvas>
+      </article>
+
+      <article class="card">
+        <header class="card-head"><h2 data-i18n="link.title">Connection</h2></header>
+        <dl class="facts" id="facts"></dl>
+        <div class="divider"></div>
+        <header class="card-head tight">
+          <h2 data-i18n="speed.title">Speed test</h2>
+          <button class="primary" id="speedBtn" type="button" data-i18n="speed.run">Run test</button>
+        </header>
+        <div class="speed" id="speedOut"><span class="muted" data-i18n="speed.idle"></span></div>
+      </article>
+    </section>
+
+    <section class="card">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="dev.title">Devices</h2>
+          <p class="muted" id="devSummary">—</p>
+        </div>
+        <div class="head-actions">
+          <span class="chip" id="devChip" hidden></span>
+          <button class="primary" id="scanBtn" type="button" data-i18n="dev.scan">Scan network</button>
+        </div>
+      </header>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th data-i18n="dev.col.device">Device</th>
+              <th data-i18n="dev.col.ip">IP</th>
+              <th data-i18n="dev.col.mac">MAC</th>
+              <th data-i18n="dev.col.type">Type</th>
+              <th class="right" data-i18n="dev.col.status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="devBody"></tbody>
+        </table>
+      </div>
+      <p class="muted foot" id="ouiNote"></p>
+    </section>
+
+    <section class="card spec-full-card">
+      <header class="card-head">
+        <div><h2 data-i18n="ch.title">Nearby Wi-Fi channels</h2><p class="muted" id="chSub" data-i18n="ch.sub"></p></div>
+        <button class="ghost small" id="chBtn" type="button" data-i18n="ch.refresh">Refresh</button>
+      </header>
+      <div id="chBody"></div>
+    </section>
+
+    <section class="card sec-full-card">
+      <header class="card-head">
+        <div><h2 data-i18n="sec.title">Security check</h2><p class="muted" data-i18n="sec.sub"></p></div>
+        <div class="head-actions">
+          <span class="chip" id="secChip" hidden></span>
+          <button class="ghost small" id="secBtn" type="button" data-i18n="sec.run">Run check</button>
+        </div>
+      </header>
+      <ul class="findings sec-grid" id="secList"></ul>
+    </section>
+
+    <section class="grid-2 even">
+      <article class="card">
+        <header class="card-head">
+          <div><h2 data-i18n="hist.title">History</h2><p class="muted" data-i18n="hist.sub"></p></div>
+          <div class="head-actions">
+            <div class="seg" id="histRange">
+              <button type="button" data-range="1h" class="on" data-i18n="hist.h1">1 h</button>
+              <button type="button" data-range="6h" data-i18n="hist.h6">6 h</button>
+              <button type="button" data-range="24h" data-i18n="hist.h24">24 h</button>
+            </div>
+            <a class="ghost small" href="/api/history.csv" download data-i18n="hist.export">Export CSV</a>
+          </div>
+        </header>
+        <div class="hist-label"><span data-i18n="hist.signal">Signal</span><b id="histSignalNow">—</b></div>
+        <canvas class="hist" id="histSignal"></canvas>
+        <div class="hist-label"><span data-i18n="hist.ping">Router ping</span><b id="histPingNow">—</b></div>
+        <canvas class="hist" id="histPing"></canvas>
+        <p class="muted foot hidden" id="histEmpty" data-i18n="hist.empty"></p>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <div><h2 data-i18n="out.title">Outage log</h2><p class="muted" data-i18n="out.sub"></p></div>
+        </header>
+        <ul class="events" id="eventList"></ul>
+      </article>
+    </section>
+
+    <section class="grid-2 bottom">
+      <article class="card">
+        <header class="card-head"><h2 data-i18n="rooms.title">Signal by room</h2></header>
+        <form class="inline-form" id="roomForm">
+          <input id="roomInput" type="text" maxlength="40" data-i18n-attr="placeholder:rooms.placeholder" />
+          <button class="primary" type="submit" data-i18n="rooms.save">Save reading</button>
+        </form>
+        <div class="table-wrap short">
+          <table class="stack">
+            <thead><tr>
+              <th data-i18n="rooms.col.room"></th><th data-i18n="rooms.col.signal"></th>
+              <th data-i18n="rooms.col.dist"></th><th data-i18n="rooms.col.ping"></th><th></th>
+            </tr></thead>
+            <tbody id="roomBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <h2 data-i18n="conn.title">Active connections</h2>
+          <span class="chip" id="connCount">0</span>
+        </header>
+        <p class="muted apps-title" data-i18n="apps.title"></p>
+        <div class="apps" id="apps"></div>
+        <div class="table-wrap short">
+          <table class="stack">
+            <thead><tr>
+              <th data-i18n="conn.col.process"></th><th data-i18n="conn.col.local"></th>
+              <th data-i18n="conn.col.remote"></th><th data-i18n="conn.col.port"></th>
+            </tr></thead>
+            <tbody id="connBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
