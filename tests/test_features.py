@@ -261,6 +261,37 @@ class TestFeatureEngines(unittest.TestCase):
         )
         self.assertIsNone(c_safe)
 
+    def test_off_network_radio_and_ble_classification(self):
+        # Spy camera SoftAP on separate Wi-Fi
+        rc_ap = features.classify_radio_camera(
+            {"ssid": "V380-441920", "bssid": "12:34:56:78:9A:BC", "signal": 90, "channel": 6, "isOurs": False},
+            vendor="",
+        )
+        self.assertIsNotNone(rc_ap)
+        self.assertEqual(rc_ap["risk"], "high")
+        self.assertEqual(rc_ap["proximity"], "in_room")
+
+        # Hidden SSID in same room
+        rc_hid = features.classify_radio_camera(
+            {"ssid": "", "bssid": "AA:BB:CC:DD:EE:FF", "signal": 84, "channel": 1, "isOurs": False},
+            vendor="",
+        )
+        self.assertIsNotNone(rc_hid)
+        self.assertIn("hidden_close_ap", rc_hid["evidence"])
+
+        # Normal neighbor Wi-Fi -> None
+        rc_norm = features.classify_radio_camera(
+            {"ssid": "Neighbor_5G", "bssid": "11:22:33:44:55:66", "signal": 45, "channel": 36, "isOurs": False},
+            vendor="TP-Link",
+        )
+        self.assertIsNone(rc_norm)
+
+        # BLE AirTag / Camera -> high, Espressif -> low
+        b_tag = features.classify_ble_device({"mac": "11:22:33:44:55:66", "name": "Apple AirTag", "rssi": -58})
+        self.assertEqual(b_tag["risk"], "high")
+        b_iot = features.classify_ble_device({"mac": "AA:BB:CC:11:22:33", "name": "", "rssi": -65}, vendor="Espressif Inc.")
+        self.assertEqual(b_iot["risk"], "low")
+
 
 if __name__ == "__main__":
     unittest.main()

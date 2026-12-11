@@ -1085,7 +1085,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(features.run_dns_benchmark(run, run_ps, IS_WIN, m.get("iface", ""), custom))
         if path == "/api/cameras/scan":
             with busy():
-                return self._json(features.scan_hidden_cameras(scan_devices, get_net_info(True)))
+                return self._json(features.scan_hidden_cameras(
+                    scan_devices, get_net_info(True), run, run_ps, IS_WIN, METRICS["data"], vendor_of))
+        if path == "/api/cameras/track":
+            bssid = (query.get("bssid") or [""])[0]
+            m = METRICS["data"] or {}
+            return self._json(features.track_wifi_bssid(
+                run, IS_WIN, bssid, m.get("ssid", ""), m.get("bssid", ""), m.get("channel")))
 
         rel = PAGE_ROUTES.get(path) or path.lstrip("/")
         full = os.path.abspath(os.path.join(ROOT, rel))

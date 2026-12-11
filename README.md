@@ -21,7 +21,7 @@ Runs locally on `http://localhost:3456` — no cloud account, no telemetry, no `
   - **`/wifi-qr` — Guest Wi-Fi QR Studio:** Auto-loads current Wi-Fi credentials locally and renders scannable ISO/IEC 18004 QR guest cards (SVG/PNG/Print).
   - **`/gaming` — Gaming & Video-Call Stability Center:** Live jitter & packet-loss stream, regional game/cloud server ping matrix, and real **Bufferbloat (`A+` to `F`)** grading under download/upload load.
   - **`/dns` — DNS Speed Benchmark:** Raw RFC 1035 UDP port-53 benchmark across Cloudflare, Google, Quad9, AdGuard, OpenDNS, and your current ISP DNS with 1-click switch commands.
-  - **`/cameras` — Hidden Camera & Spy Device Scanner:** Scans the local Wi-Fi for RTSP live video streams, ONVIF cameras, Dahua/Hikvision ports, camera web banners, and suspicious pinhole IoT chips.
+  - **`/cameras` — Hidden Camera & Spy Device Scanner:** 3-layer sweep across the connected LAN (RTSP, ONVIF, Dahua/Hikvision ports, HTTP banners), off-network Wi-Fi radio spectrum (hidden close-range SSIDs & spy camera P2P hotspots + live Hot/Cold Geiger tracker), and nearby Bluetooth/BLE beacons.
 - **Responsive UI, Dark/Light Theme & Bilingual (`EN` / `ქართული`).**
 
 ---
@@ -146,4 +146,4 @@ python -m unittest discover -s tests -v
 - **`/wifi-qr` — სტუმრის Wi-Fi QR სტუდია:** ლოკალურად გენერირებული სკანირებადი QR კოდი (SVG / PNG / Print).
 - **`/gaming` — თამაშების და ვიდეო-ზარების სტაბილურობა:** ლაივ Jitter, ევროპის სერვერების Ping და Bufferbloat (`A+`..`F`) ტესტი.
 - **`/dns` — სწრაფი DNS-ის შერჩევა:** პირდაპირი UDP `port 53` ტესტი Cloudflare, Google, Quad9, AdGuard და პროვაიდერის DNS-ზე.
-- **`/cameras` — ფარული კამერების სკანერი:** ამოწმებს Wi-Fi ქსელს RTSP ვიდეო-სტრიმებზე, ONVIF კამერებზე, Dahua/Hikvision პორტებზე და ფარულ IoT ჩიპებზე.
+- **`/cameras` — ფარული კამერების სკანერი:** 3-დონიანი შემოწმება — ამ Wi-Fi ქსელში (RTSP, ONVIF, Dahua/Hikvision პორტები), სხვა Wi-Fi ქსელებსა და დამალულ SSID-ებში („ცხელა/ცივა“ გეიგერის ლოკატორით) და Bluetooth/BLE სიგნალებში.

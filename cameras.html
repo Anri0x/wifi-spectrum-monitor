@@ -18,7 +18,7 @@
         </div>
         <div>
           <h2 data-i18n="cam.title">Hidden Camera & Spy Device Scanner</h2>
-          <p data-i18n="cam.sub">Essential for Airbnb, hotels, and offices — scans for RTSP video streams, ONVIF cameras, Dahua/Hikvision ports, and hidden IoT chips.</p>
+          <p data-i18n="cam.sub">Essential for Airbnb, hotels, and offices — scans LAN cameras, off-network Wi-Fi camera hotspots, and nearby Bluetooth/BLE beacons.</p>
         </div>
       </div>
       <div class="hero-actions">
@@ -45,13 +45,85 @@
     <section class="card">
       <header class="card-head">
         <div>
-          <h2 data-i18n="cam.resultsTitle">Detected Cameras & Suspicious IoT Devices</h2>
+          <h2 data-i18n="cam.resultsTitle">1. On-Network Cameras & Suspicious IoT Devices</h2>
           <p class="muted" id="camScanMeta" data-i18n="cam.idleHint">Click “Scan room Wi-Fi” to inspect every device on this network for video streams and camera hardware.</p>
         </div>
         <span class="chip" id="camTimeChip" hidden></span>
       </header>
       <div id="camListBox" class="layers-grid">
         <p class="muted" data-i18n="cam.waiting">Ready to scan your current Wi-Fi network.</p>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="cam.radioTitle">2. Off-Network Wi-Fi Radio & Spy Hotspots</h2>
+            <p class="muted" id="camRadioSub" data-i18n="cam.radioSub">Detects cameras on other Wi-Fi networks, hidden SSIDs, and P2P camera hotspots nearby</p>
+          </div>
+          <span class="chip" id="camRadioChip">0</span>
+        </header>
+        <div id="camRadioBox" class="layers-grid" style="grid-template-columns:1fr">
+          <p class="muted" data-i18n="cam.waiting">Ready to scan.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="cam.trackTitle">Hot / Cold Radio Signal Locator</h2>
+            <p class="muted" data-i18n="cam.trackSub">Walk around the room to pinpoint where a suspicious Wi-Fi transmitter is hidden</p>
+          </div>
+        </header>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="field">
+            <label for="camTrackSelect" data-i18n="cam.trackPick">Target Wi-Fi / Camera BSSID</label>
+            <select id="camTrackSelect">
+              <option value="" data-i18n="cam.trackNone">— Run a scan first —</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <button type="button" class="primary" id="camTrackBtn" disabled data-i18n="cam.trackStart">Start tracking</button>
+            <label class="check-row">
+              <input type="checkbox" id="camBeepChk" checked />
+              <span data-i18n="cam.trackBeep">Geiger sound beep</span>
+            </label>
+          </div>
+          <div class="proof-box" id="camTrackBox">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong id="camTrackZone" style="font-size:16px">—</strong>
+              <span class="mono" id="camTrackDist">—</span>
+            </div>
+            <div class="meter-bar" id="camTrackBar"><i style="width:0%"></i></div>
+            <div class="muted mono" style="font-size:12px" id="camTrackDetail" data-i18n="cam.trackIdle">Select a target above and click Start tracking.</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="card">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="cam.bleTitle">3. Nearby Bluetooth / BLE Beacons</h2>
+          <p class="muted" data-i18n="cam.bleSub">Finds unpaired BLE cameras, trackers (AirTag/Tile/SmartTag), and close-range IoT transmitters</p>
+        </div>
+        <span class="chip" id="camBleChip">0</span>
+      </header>
+      <div class="table-wrap short">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th data-i18n="dev.col.device">Device</th>
+              <th data-i18n="dev.col.mac">MAC</th>
+              <th data-i18n="kpi.signal">Signal</th>
+              <th class="right" data-i18n="dev.col.status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="camBleBody">
+            <tr><td colspan="4" class="empty" data-i18n="cam.waiting">Ready to scan.</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 

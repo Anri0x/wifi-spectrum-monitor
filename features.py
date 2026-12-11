@@ -1467,6 +1467,17 @@ CAMERA_KEYWORDS = (
     "nvr", "dvr", "mjpg", "mjpeg", "baby monitor", "doorbell", "spy", "arlo",
 )
 
+SPY_AP_PREFIXES = (
+    "v380", "lookcam", "hdwificam", "ipc-", "ipcam", "ycc365", "bhc-",
+    "dg-", "mv-", "hi3518", "wifi-cam", "minicam", "fhd-", "ezviz", "tapo_cam",
+)
+
+BLE_SUSPECT_KEYWORDS = (
+    "cam", "v380", "lookcam", "ipc", "hikvision", "dahua", "ezviz", "wyze",
+    "reolink", "airtag", "smarttag", "tile", "espressif", "tuya", "spy",
+    "recorder", "mic", "arlo", "eufy", "ring", "tapo",
+)
+
 
 def probe_rtsp_options(ip, port=554, timeout=0.9):
     """Send an RTSP OPTIONS handshake to verify a live video streaming server."""
@@ -1646,18 +1657,228 @@ def classify_camera_candidate(dev, extra_ports=None, rtsp_info=None, http_banner
     }
 
 
-def scan_hidden_cameras(scan_devices_fn, net_info):
-    """Deep-scan the local Wi-Fi network for IP cameras, RTSP streams, ONVIF devices & IoT sensors."""
+def classify_radio_camera(net, vendor=""):
+    """Classify an off-network nearby Wi-Fi AP/hotspot for spy-camera or hidden close-range signs."""
+    if net.get("isOurs"):
+        return None
+    ssid = (net.get("ssid") or "").strip()
+    ssid_l = ssid.lower()
+    bssid = (net.get("bssid") or "").upper()
+    vend_l = (vendor or "").lower()
+    sig = int(net.get("signal") or 0)
+    rssi = round(sig / 2.0 - 100.0) if sig > 0 else -90
+
+    evidence = []
+    score = 0
+
+    if ssid_l and any(ssid_l.startswith(p) or p in ssid_l for p in SPY_AP_PREFIXES):
+        score += 65
+        evidence.append("spy_ap_ssid")
+    if vend_l and any(v in vend_l for v in DEDICATED_CAM_VENDORS):
+        score += 50
+        evidence.append("cam_vendor")
+    elif vend_l and any(v in vend_l for v in IOT_SUSPECT_VENDORS) and sig >= 60:
+        score += 24
+        evidence.append("iot_pinhole_chip")
+
+    if not ssid and sig >= 72:
+        score += 36
+        evidence.append("hidden_close_ap")
+
+    if score <= 0:
+        return None
+
+    if sig >= 82:
+        proximity = "in_room"
+        score += 15
+    elif sig >= 68:
+        proximity = "very_close"
+        score += 8
+    else:
+        proximity = "nearby"
+
+    risk = "high" if score >= 55 else ("medium" if score >= 32 else "low")
+    return {
+        "ssid": ssid,
+        "bssid": bssid,
+        "vendor": vendor,
+        "signal": sig,
+        "rssi": rssi,
+        "channel": net.get("channel") or 0,
+        "proximity": proximity,
+        "risk": risk,
+        "score": min(100, score),
+        "evidence": evidence,
+    }
+
+
+def track_wifi_bssid(run_fn, is_win, target_bssid, our_ssid="", our_bssid="", our_channel=None):
+    """Measure live signal %, RSSI dBm, distance estimate, and Hot/Warm/Cold zone for one BSSID."""
+    tb = (target_bssid or "").strip().upper()
+    if not tb:
+        return {"ok": False, "found": False, "error": "missing_bssid"}
+
+    res = extras.scan_wifi_networks(run_fn, is_win, our_ssid, our_bssid, our_channel)
+    match = next((n for n in (res.get("networks") or []) if (n.get("bssid") or "").upper() == tb), None)
+    if not match:
+        return {"ok": True, "found": False, "bssid": tb, "ts": int(time.time() * 1000)}
+
+    sig = int(match.get("signal") or 0)
+    rssi = round(sig / 2.0 - 100.0)
+    is5 = (match.get("channel") or 0) > 14
+    ref = -47 if is5 else -40
+    dist_m = round(max(0.4, min(40.0, math.pow(10, (ref - rssi) / 30.0))), 1)
+    zone = "hot" if sig >= 78 else ("warm" if sig >= 55 else "cold")
+    return {
+        "ok": True,
+        "found": True,
+        "ts": int(time.time() * 1000),
+        "bssid": tb,
+        "ssid": match.get("ssid") or "",
+        "channel": match.get("channel"),
+        "signalPct": sig,
+        "rssi": rssi,
+        "distanceM": dist_m,
+        "zone": zone,
+    }
+
+
+def classify_ble_device(dev, vendor=""):
+    """Classify a Bluetooth / BLE beacon for spy-camera, tracker, or close-range IoT signs."""
+    name = (dev.get("name") or "").strip()
+    name_l = name.lower()
+    vend_l = (vendor or "").lower()
+    rssi = dev.get("rssi")
+
+    evidence = []
+    risk = "safe"
+
+    if any(kw in name_l for kw in BLE_SUSPECT_KEYWORDS) or any(v in vend_l for v in DEDICATED_CAM_VENDORS):
+        risk = "high" if any(k in name_l for k in ("cam", "v380", "lookcam", "ipc", "hikvision", "dahua", "spy", "airtag", "tile", "smarttag")) else "medium"
+        evidence.append("ble_cam_or_tracker")
+    elif vend_l and any(v in vend_l for v in IOT_SUSPECT_VENDORS):
+        risk = "low"
+        evidence.append("iot_pinhole_chip")
+    elif rssi is not None and rssi >= -54:
+        risk = "low"
+        evidence.append("ble_very_close")
+
+    return {
+        "mac": (dev.get("mac") or "").upper(),
+        "name": name,
+        "vendor": vendor,
+        "rssi": rssi,
+        "risk": risk,
+        "evidence": evidence,
+    }
+
+
+def scan_ble_beacons(run_fn, run_ps_fn, is_win, vendor_fn=None):
+    """Scan nearby Bluetooth Low Energy (BLE) advertisements & Bluetooth devices (0-dependency)."""
+    raw_list = []
+    if is_win and run_ps_fn:
+        ps = """
+$ErrorActionPreference='SilentlyContinue'
+$out = @()
+try {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime | Out-Null
+  [Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementWatcher, Windows.Devices.Bluetooth, ContentType=WindowsRuntime] | Out-Null
+  $w = [Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementWatcher]::new()
+  $seen = @{}
+  $h = [Windows.Foundation.TypedEventHandler[Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementWatcher, Windows.Devices.Bluetooth.Advertisement.BluetoothLEAdvertisementReceivedEventArgs]] {
+    param($s, $e)
+    $hex = ('{0:X12}' -f $e.BluetoothAddress)
+    $name = $e.Advertisement.LocalName
+    $r = [int]$e.RawSignalStrengthInDBm
+    if (-not $seen.ContainsKey($hex)) {
+      $seen[$hex] = @{ mac = $hex; name = $name; rssi = $r }
+    } else {
+      if ($name -and -not $seen[$hex].name) { $seen[$hex].name = $name }
+      if ($r -gt $seen[$hex].rssi) { $seen[$hex].rssi = $r }
+    }
+  }
+  $w.add_Received($h)
+  $w.Start()
+  Start-Sleep -Milliseconds 2000
+  $w.Stop()
+  $out = @($seen.Values)
+} catch {}
+if ($out.Count -eq 0) {
+  $pnp = Get-PnpDevice -Class Bluetooth | Where-Object { $_.InstanceId -match 'DEV_([0-9A-F]{12})' }
+  foreach ($d in $pnp) {
+    if ($d.InstanceId -match 'DEV_([0-9A-F]{12})') {
+      $out += @{ mac = $Matches[1]; name = $d.FriendlyName; rssi = $null }
+    }
+  }
+}
+$out | ConvertTo-Json -Compress
+"""
+        raw = run_ps_fn(ps, 9)
+        try:
+            parsed = json.loads(raw) if raw else []
+            if isinstance(parsed, dict):
+                parsed = [parsed]
+            for item in parsed:
+                hex_mac = re.sub(r"[^0-9A-Fa-f]", "", str(item.get("mac") or ""))
+                if len(hex_mac) == 12:
+                    mac = ":".join(hex_mac[i:i + 2].upper() for i in range(0, 12, 2))
+                    raw_list.append({
+                        "mac": mac,
+                        "name": str(item.get("name") or "").strip(),
+                        "rssi": item.get("rssi"),
+                    })
+        except Exception:
+            pass
+    elif not is_win and run_fn:
+        out = run_fn(["bluetoothctl", "devices"], 4)
+        for line in out.splitlines():
+            m = re.match(r"^Device\s+([0-9A-F:]{17})\s*(.*)$", line.strip(), re.I)
+            if m:
+                raw_list.append({"mac": m.group(1).upper(), "name": m.group(2).strip(), "rssi": None})
+
+    devices = []
+    for item in raw_list:
+        vend = vendor_fn(item["mac"]) if vendor_fn and item["mac"] else ""
+        devices.append(classify_ble_device(item, vend))
+
+    order = {"high": 0, "medium": 1, "low": 2, "safe": 3}
+    devices.sort(key=lambda d: (
+        order.get(d["risk"], 4),
+        -(d["rssi"] if d["rssi"] is not None else -999),
+        not bool(d["name"]),
+    ))
+    suspicious = [d for d in devices if d["risk"] in ("high", "medium", "low")]
+    return {
+        "ok": True,
+        "devices": devices[:40],
+        "totalCount": len(devices),
+        "suspiciousCount": len(suspicious),
+    }
+
+
+def scan_hidden_cameras(scan_devices_fn, net_info, run_fn=None, run_ps_fn=None, is_win=True, metrics=None, vendor_fn=None):
+    """Deep-scan LAN + Off-Network Wi-Fi Radio + BLE Beacons for hidden cameras & trackers."""
     started = time.time()
     local_ip = (net_info or {}).get("ip", "")
     if not local_ip:
-        return {"ok": False, "error": "no_ip", "candidates": [], "safeDevices": []}
+        return {"ok": False, "error": "no_ip", "candidates": [], "safeDevices": [], "radioCandidates": [], "ble": {"devices": []}}
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    m = metrics or {}
+    with ThreadPoolExecutor(max_workers=4) as pool:
         f_devs = pool.submit(scan_devices_fn)
         f_onvif = pool.submit(onvif_ws_discover, local_ip, 1.8)
+        f_radio = (
+            pool.submit(
+                extras.scan_wifi_networks, run_fn, is_win,
+                m.get("ssid", ""), m.get("bssid", ""), m.get("channel"),
+            )
+            if run_fn else None
+        )
+        f_ble = pool.submit(scan_ble_beacons, run_fn, run_ps_fn, is_win, vendor_fn)
         dev_res = f_devs.result()
         onvif_map = f_onvif.result()
+        radio_res = f_radio.result() if f_radio else {"networks": []}
+        ble_res = f_ble.result()
 
     devices = dev_res.get("devices") or []
     targets = [d for d in devices if d.get("role") not in ("self", "router") and d.get("ip")]
@@ -1715,11 +1936,40 @@ def scan_hidden_cameras(scan_devices_fn, net_info):
     order = {"high": 0, "medium": 1, "low": 2}
     candidates.sort(key=lambda c: (order.get(c["risk"], 3), -c["score"]))
 
-    high_cnt = sum(1 for c in candidates if c["risk"] == "high")
-    med_cnt = sum(1 for c in candidates if c["risk"] == "medium")
+    # Off-network radio-spectrum camera candidates
+    radio_candidates = []
+    trackable_aps = []
+    for net in (radio_res.get("networks") or []):
+        bssid = (net.get("bssid") or "").upper()
+        vend = vendor_fn(bssid) if vendor_fn and bssid else ""
+        if not net.get("isOurs") and bssid:
+            trackable_aps.append({
+                "ssid": net.get("ssid") or "",
+                "bssid": bssid,
+                "signal": net.get("signal") or 0,
+                "channel": net.get("channel") or 0,
+                "vendor": vend,
+            })
+        rc = classify_radio_camera(net, vend)
+        if rc:
+            radio_candidates.append(rc)
+    radio_candidates.sort(key=lambda c: (order.get(c["risk"], 3), -c["score"]))
+
+    high_cnt = sum(1 for c in candidates if c["risk"] == "high") + sum(1 for c in radio_candidates if c["risk"] == "high")
+    med_cnt = (
+        sum(1 for c in candidates if c["risk"] == "medium")
+        + sum(1 for c in radio_candidates if c["risk"] == "medium")
+        + sum(1 for b in (ble_res.get("devices") or []) if b.get("risk") in ("high", "medium"))
+    )
+    low_cnt = (
+        sum(1 for c in candidates if c["risk"] == "low")
+        + sum(1 for c in radio_candidates if c["risk"] == "low")
+        + sum(1 for b in (ble_res.get("devices") or []) if b.get("risk") == "low")
+    )
+
     if high_cnt > 0 or med_cnt > 0:
         risk_level = "alert"
-    elif candidates:
+    elif low_cnt > 0:
         risk_level = "caution"
     else:
         risk_level = "clear"
@@ -1732,10 +1982,14 @@ def scan_hidden_cameras(scan_devices_fn, net_info):
         "riskLevel": risk_level,
         "highCount": high_cnt,
         "mediumCount": med_cnt,
-        "lowCount": sum(1 for c in candidates if c["risk"] == "low"),
+        "lowCount": low_cnt,
         "onvifCount": len(onvif_map),
         "totalScanned": len(devices),
         "candidates": candidates,
         "safeDevices": safe_devices,
+        "radioCandidates": radio_candidates,
+        "radioScannedCount": len(radio_res.get("networks") or []),
+        "trackableAps": trackable_aps[:20],
+        "ble": ble_res,
     }
 
