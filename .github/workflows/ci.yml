@@ -61,9 +61,9 @@ jobs:
         run: |
           mkdir -p dist/wifi-spectrum-monitor
           cp server.py extras.py features.py qrcode_gen.py \
-             index.html doctor.html isp-report.html heatmap.html wifi-qr.html gaming.html dns.html \
+             index.html doctor.html isp-report.html heatmap.html wifi-qr.html gaming.html dns.html cameras.html \
              style.css pages.css i18n.js shell.js app.js \
-             doctor.js isp-report.js heatmap.js wifi-qr.js gaming.js dns.js \
+             doctor.js isp-report.js heatmap.js wifi-qr.js gaming.js dns.js cameras.js \
              start.bat start.sh README.md LICENSE \
              dist/wifi-spectrum-monitor/
           cd dist && zip -r ../wifi-spectrum-monitor-bundle.zip wifi-spectrum-monitor

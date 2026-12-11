@@ -17,6 +17,7 @@
     { id: 'qr', href: '/wifi-qr', key: 'nav.qr', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/>' },
     { id: 'gaming', href: '/gaming', key: 'nav.gaming', icon: '<line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/>' },
     { id: 'dns', href: '/dns', key: 'nav.dns', icon: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>' },
+    { id: 'cameras', href: '/cameras', key: 'nav.cameras', icon: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>' },
   ];
 
   const codes = (window.LANGS || [{ code: 'en', name: 'English', short: 'EN' }]).map((l) => l.code);

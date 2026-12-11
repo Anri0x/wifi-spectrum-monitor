@@ -19,6 +19,7 @@ import struct
 import threading
 import time
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import extras
@@ -1430,3 +1431,311 @@ def run_bufferbloat_test(download_sources, upload_targets):
         "upMbps": up_mbps,
         **grading,
     }
+
+
+# --------------------------------------------------------------------------- 7. Hidden Camera & Spy Device Hunter
+CAMERA_PORTS = {
+    554: "RTSP Video Stream",
+    8554: "RTSP Alt Stream",
+    37777: "Dahua DVR / IPCam",
+    37778: "Dahua Media Stream",
+    34567: "XMeye / Generic IPCam",
+    8000: "Hikvision SDK",
+    8899: "ONVIF Camera Control",
+    1935: "RTMP Live Stream",
+    8080: "HTTP Camera / MJPEG",
+    8081: "HTTP Camera Alt",
+    81: "WebCam Admin UI",
+}
+
+HIGH_CONF_CAMERA_PORTS = {554, 8554, 37777, 37778, 34567, 8000, 8899, 1935}
+
+DEDICATED_CAM_VENDORS = (
+    "hikvision", "dahua", "reolink", "ezviz", "foscam", "amcrest", "wyze",
+    "axis", "vivotek", "hanwha", "uniview", "arlo", "ring", "eufy", "blink",
+    "lorex", "swann", "annke", "imou", "yi technology", "ants", "vstarcam",
+)
+
+IOT_SUSPECT_VENDORS = (
+    "espressif", "tuya", "hangzhou", "shenzhen", "shelly", "sonoff", "ewelink",
+    "beken", "realtek semiconductor", "broadlink", "tp-link",
+)
+
+CAMERA_KEYWORDS = (
+    "ipcam", "ip-cam", "camera", "webcam", "netcam", "hikvision", "dahua",
+    "reolink", "ezviz", "foscam", "amcrest", "wyze", "tapo", "onvif", "rtsp",
+    "nvr", "dvr", "mjpg", "mjpeg", "baby monitor", "doorbell", "spy", "arlo",
+)
+
+
+def probe_rtsp_options(ip, port=554, timeout=0.9):
+    """Send an RTSP OPTIONS handshake to verify a live video streaming server."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(timeout)
+    try:
+        sock.connect((ip, port))
+        req = f"OPTIONS rtsp://{ip}:{port}/ RTSP/1.0\r\nCSeq: 1\r\nUser-Agent: WiFi-Monitor\r\n\r\n".encode("ascii")
+        sock.sendall(req)
+        resp = sock.recv(512).decode("utf-8", "replace")
+        return parse_rtsp_banner(resp)
+    except Exception:
+        return {"isRtsp": False, "status": ""}
+    finally:
+        sock.close()
+
+
+def parse_rtsp_banner(text):
+    """Parse an RTSP server reply banner."""
+    if not text:
+        return {"isRtsp": False, "status": ""}
+    first = text.splitlines()[0].strip() if text.splitlines() else ""
+    if first.upper().startswith("RTSP/1."):
+        return {"isRtsp": True, "status": first[:60]}
+    return {"isRtsp": False, "status": ""}
+
+
+def probe_http_camera_banner(ip, port, timeout=0.9):
+    """Fetch HTTP headers + HTML <title> to check for IP camera web interfaces."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(timeout)
+    try:
+        sock.connect((ip, port))
+        req = f"GET / HTTP/1.1\r\nHost: {ip}:{port}\r\nConnection: close\r\nUser-Agent: Mozilla/5.0\r\n\r\n".encode("ascii")
+        sock.sendall(req)
+        chunks = []
+        total = 0
+        while total < 4096:
+            data = sock.recv(1024)
+            if not data:
+                break
+            chunks.append(data)
+            total += len(data)
+        return parse_http_cam_banner(b"".join(chunks).decode("utf-8", "replace"))
+    except Exception:
+        return {"matched": False, "title": "", "server": ""}
+    finally:
+        sock.close()
+
+
+def parse_http_cam_banner(raw):
+    """Inspect HTTP response text for camera titles, Server headers, or auth realms."""
+    if not raw:
+        return {"matched": False, "title": "", "server": ""}
+    title_m = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
+    title = re.sub(r"\s+", " ", title_m.group(1)).strip()[:80] if title_m else ""
+    srv_m = re.search(r"^Server:\s*(.+)$", raw, re.M | re.I)
+    srv = srv_m.group(1).strip()[:60] if srv_m else ""
+    auth_m = re.search(r"^WWW-Authenticate:\s*(.+)$", raw, re.M | re.I)
+    auth = auth_m.group(1).strip()[:80] if auth_m else ""
+    combined = f"{title} {srv} {auth}".lower()
+    matched = any(kw in combined for kw in CAMERA_KEYWORDS)
+    return {"matched": matched, "title": title, "server": srv}
+
+
+def onvif_ws_discover(local_ip="", timeout=1.6):
+    """Send ONVIF WS-Discovery multicast probe (239.255.255.250:3702) for IP cameras."""
+    msg_id = str(uuid.uuid4())
+    probe_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope" '
+        'xmlns:w="http://schemas.xmlsoap.org/ws/2004/08/addressing" '
+        'xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery" '
+        'xmlns:dn="http://www.onvif.org/ver10/network/wsdl">'
+        f'<e:Header><w:MessageID>uuid:{msg_id}</w:MessageID>'
+        '<w:To>urn:schemas-xmlsoap-org:ws:2005:04:discovery</w:To>'
+        '<w:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</w:Action>'
+        '</e:Header><e:Body><d:Probe><d:Types>dn:NetworkVideoTransmitter</d:Types></d:Probe></e:Body></e:Envelope>'
+    ).encode("utf-8")
+
+    found = {}
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+        if local_ip:
+            try:
+                sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(local_ip))
+                sock.bind((local_ip, 0))
+            except Exception:
+                pass
+        sock.settimeout(0.3)
+        sock.sendto(probe_xml, ("239.255.255.250", 3702))
+        end = time.time() + timeout
+        while time.time() < end:
+            try:
+                data, addr = sock.recvfrom(4096)
+            except socket.timeout:
+                continue
+            text = data.decode("utf-8", "replace")
+            if "onvif" in text.lower() or "networkvideotransmitter" in text.lower() or "xaddrs" in text.lower():
+                x_m = re.search(r"<[^:>]*:?XAddrs>(.*?)</[^:>]*:?XAddrs>", text, re.I | re.S)
+                found[addr[0]] = {"onvif": True, "xaddrs": (x_m.group(1).strip()[:120] if x_m else "")}
+    except Exception:
+        pass
+    finally:
+        sock.close()
+    return found
+
+
+def classify_camera_candidate(dev, extra_ports=None, rtsp_info=None, http_banner=None, onvif_info=None):
+    """Evaluate whether a LAN device is a confirmed/likely camera or suspicious smart IoT."""
+    ports = sorted(set(dev.get("ports") or []) | set(extra_ports or []))
+    vendor = (dev.get("vendor") or "").lower()
+    name = (dev.get("name") or "").lower()
+    kind = (dev.get("kind") or "").lower()
+    rtsp_ok = bool((rtsp_info or {}).get("isRtsp"))
+    banner_ok = bool((http_banner or {}).get("matched"))
+    onvif_ok = bool((onvif_info or {}).get("onvif"))
+
+    evidence = []
+    score = 0
+
+    if rtsp_ok:
+        score += 65
+        evidence.append("rtsp_confirmed")
+    if onvif_ok:
+        score += 55
+        evidence.append("onvif_discovery")
+    if banner_ok:
+        score += 45
+        evidence.append("http_cam_banner")
+
+    high_ports = [p for p in ports if p in HIGH_CONF_CAMERA_PORTS]
+    if high_ports:
+        score += 45
+        evidence.append("cam_stream_port")
+
+    if any(v in vendor for v in DEDICATED_CAM_VENDORS):
+        score += 40
+        evidence.append("cam_vendor")
+
+    if kind == "camera" or any(kw in name for kw in CAMERA_KEYWORDS):
+        score += 30
+        evidence.append("cam_name_or_kind")
+
+    is_iot_chip = any(v in vendor for v in IOT_SUSPECT_VENDORS)
+    if is_iot_chip and not evidence:
+        score += 18
+        evidence.append("iot_pinhole_chip")
+
+    if score <= 0:
+        return None
+
+    if score >= 55 or rtsp_ok or onvif_ok or banner_ok or bool(high_ports):
+        risk = "high"
+    elif score >= 30:
+        risk = "medium"
+    else:
+        risk = "low"
+
+    admin_port = next((p for p in (80, 8080, 8081, 81, 443) if p in ports), None)
+    return {
+        "ip": dev.get("ip", ""),
+        "mac": dev.get("mac", ""),
+        "name": dev.get("name") or dev.get("vendor") or dev.get("ip", ""),
+        "vendor": dev.get("vendor", ""),
+        "kind": dev.get("kind", "unknown"),
+        "risk": risk,
+        "score": min(100, score),
+        "ports": ports,
+        "cameraPorts": [p for p in ports if p in CAMERA_PORTS],
+        "evidence": evidence,
+        "rtspStatus": (rtsp_info or {}).get("status", ""),
+        "httpTitle": (http_banner or {}).get("title", ""),
+        "onvif": onvif_ok,
+        "adminUrl": f"http://{dev['ip']}:{admin_port}" if admin_port and dev.get("ip") else "",
+    }
+
+
+def scan_hidden_cameras(scan_devices_fn, net_info):
+    """Deep-scan the local Wi-Fi network for IP cameras, RTSP streams, ONVIF devices & IoT sensors."""
+    started = time.time()
+    local_ip = (net_info or {}).get("ip", "")
+    if not local_ip:
+        return {"ok": False, "error": "no_ip", "candidates": [], "safeDevices": []}
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_devs = pool.submit(scan_devices_fn)
+        f_onvif = pool.submit(onvif_ws_discover, local_ip, 1.8)
+        dev_res = f_devs.result()
+        onvif_map = f_onvif.result()
+
+    devices = dev_res.get("devices") or []
+    targets = [d for d in devices if d.get("role") not in ("self", "router") and d.get("ip")]
+
+    def inspect_device(d):
+        ip = d["ip"]
+        existing = set(d.get("ports") or [])
+        extra_ports = []
+        check_ports = [p for p in CAMERA_PORTS if p not in existing]
+        with ThreadPoolExecutor(max_workers=min(10, max(1, len(check_ports)))) as p_pool:
+            futs = {p: p_pool.submit(tcp_probe_ms, ip, p, 0.55) for p in check_ports}
+            for p, f in futs.items():
+                if f.result() is not None:
+                    extra_ports.append(p)
+
+        all_ports = existing | set(extra_ports)
+        rtsp_info = None
+        if 554 in all_ports:
+            rtsp_info = probe_rtsp_options(ip, 554)
+        elif 8554 in all_ports:
+            rtsp_info = probe_rtsp_options(ip, 8554)
+
+        http_banner = None
+        for hp in (80, 8080, 8081, 81):
+            if hp in all_ports:
+                http_banner = probe_http_camera_banner(ip, hp)
+                if http_banner.get("matched") or http_banner.get("title"):
+                    break
+
+        return classify_camera_candidate(
+            d,
+            extra_ports=extra_ports,
+            rtsp_info=rtsp_info,
+            http_banner=http_banner,
+            onvif_info=onvif_map.get(ip),
+        )
+
+    candidates = []
+    safe_devices = []
+    with ThreadPoolExecutor(max_workers=min(16, max(1, len(targets)))) as pool:
+        results = list(pool.map(inspect_device, targets))
+
+    for d, cand in zip(targets, results):
+        if cand:
+            candidates.append(cand)
+        else:
+            safe_devices.append({
+                "ip": d.get("ip", ""),
+                "mac": d.get("mac", ""),
+                "name": d.get("name") or d.get("vendor") or d.get("ip", ""),
+                "vendor": d.get("vendor", ""),
+                "kind": d.get("kind", "unknown"),
+            })
+
+    order = {"high": 0, "medium": 1, "low": 2}
+    candidates.sort(key=lambda c: (order.get(c["risk"], 3), -c["score"]))
+
+    high_cnt = sum(1 for c in candidates if c["risk"] == "high")
+    med_cnt = sum(1 for c in candidates if c["risk"] == "medium")
+    if high_cnt > 0 or med_cnt > 0:
+        risk_level = "alert"
+    elif candidates:
+        risk_level = "caution"
+    else:
+        risk_level = "clear"
+
+    return {
+        "ok": True,
+        "ts": int(time.time() * 1000),
+        "seconds": round(time.time() - started, 1),
+        "subnet": dev_res.get("subnet", ""),
+        "riskLevel": risk_level,
+        "highCount": high_cnt,
+        "mediumCount": med_cnt,
+        "lowCount": sum(1 for c in candidates if c["risk"] == "low"),
+        "onvifCount": len(onvif_map),
+        "totalScanned": len(devices),
+        "candidates": candidates,
+        "safeDevices": safe_devices,
+    }
+

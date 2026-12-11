@@ -20,6 +20,7 @@ HTML_PAGES = [
     "wifi-qr.html",
     "gaming.html",
     "dns.html",
+    "cameras.html",
 ]
 
 JS_FILES = [
@@ -32,6 +33,7 @@ JS_FILES = [
     "wifi-qr.js",
     "gaming.js",
     "dns.js",
+    "cameras.js",
 ]
 
 
@@ -93,7 +95,7 @@ class TestFrontendAndI18n(unittest.TestCase):
                     self.assertIn(key, ka_keys, f"{page}: missing attr i18n key '{key}'")
 
         # Verify all literal t('key') lookups across all new JS files exist in EN and KA
-        for js in ("shell.js", "doctor.js", "isp-report.js", "heatmap.js", "wifi-qr.js", "gaming.js", "dns.js"):
+        for js in ("shell.js", "doctor.js", "isp-report.js", "heatmap.js", "wifi-qr.js", "gaming.js", "dns.js", "cameras.js"):
             with open(os.path.join(REPO_ROOT, js), "r", encoding="utf-8") as fh:
                 code = fh.read()
             for key in re.findall(r"\bt\(\s*'([a-zA-Z0-9_.+-]+)'", code):
@@ -146,7 +148,7 @@ class TestLiveHttpServer(unittest.TestCase):
             conn.close()
 
     def test_all_seven_website_pages_and_assets_serve_200(self):
-        routes = ["/", "/doctor", "/isp-report", "/heatmap", "/wifi-qr", "/gaming", "/dns"]
+        routes = ["/", "/doctor", "/isp-report", "/heatmap", "/wifi-qr", "/gaming", "/dns", "/cameras"]
         for route in routes:
             st, ctype, raw = self._req("GET", route)
             self.assertEqual(st, 200, f"Route {route} returned {st}")

@@ -921,6 +921,7 @@ PAGE_ROUTES = {
     "/wifi-qr": "wifi-qr.html",
     "/gaming": "gaming.html",
     "/dns": "dns.html",
+    "/cameras": "cameras.html",
 }
 
 PRIVATE_FILES = {
@@ -1082,6 +1083,9 @@ class Handler(BaseHTTPRequestHandler):
             custom = (query.get("custom") or [""])[0]
             m = METRICS["data"] or {}
             return self._json(features.run_dns_benchmark(run, run_ps, IS_WIN, m.get("iface", ""), custom))
+        if path == "/api/cameras/scan":
+            with busy():
+                return self._json(features.scan_hidden_cameras(scan_devices, get_net_info(True)))
 
         rel = PAGE_ROUTES.get(path) or path.lstrip("/")
         full = os.path.abspath(os.path.join(ROOT, rel))

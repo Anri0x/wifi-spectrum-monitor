@@ -223,6 +223,44 @@ class TestFeatureEngines(unittest.TestCase):
         self.assertEqual(cred_l["ssid"], "LinuxHome")
         self.assertEqual(cred_l["password"], "LinSecret42")
 
+    # ---- 7. Hidden Camera & Spy Device Hunter ----
+    def test_camera_banners_and_candidate_classification(self):
+        self.assertTrue(features.parse_rtsp_banner("RTSP/1.0 200 OK\r\nCSeq: 1\r\n")["isRtsp"])
+        self.assertTrue(features.parse_rtsp_banner("RTSP/1.0 401 Unauthorized\r\n")["isRtsp"])
+        self.assertFalse(features.parse_rtsp_banner("HTTP/1.1 200 OK\r\n")["isRtsp"])
+
+        b_cam = features.parse_http_cam_banner("HTTP/1.1 200 OK\r\nServer: Hikvision-Webs\r\n\r\n<title>IPC Web</title>")
+        self.assertTrue(b_cam["matched"])
+        b_norm = features.parse_http_cam_banner("HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n<title>Router Home</title>")
+        self.assertFalse(b_norm["matched"])
+
+        # Confirmed RTSP camera
+        c_high = features.classify_camera_candidate(
+            {"ip": "192.168.1.77", "mac": "AA:BB:CC:11:22:33", "vendor": "Hangzhou Hikvision", "ports": [80]},
+            extra_ports=[554],
+            rtsp_info={"isRtsp": True, "status": "RTSP/1.0 200 OK"},
+        )
+        self.assertEqual(c_high["risk"], "high")
+        self.assertIn("rtsp_confirmed", c_high["evidence"])
+
+        # Dedicated camera vendor with no open ports -> medium
+        c_med = features.classify_camera_candidate(
+            {"ip": "192.168.1.88", "mac": "AA:BB:CC:44:55:66", "vendor": "Reolink Digital", "ports": []},
+        )
+        self.assertEqual(c_med["risk"], "medium")
+
+        # Generic Espressif/Tuya IoT -> low
+        c_low = features.classify_camera_candidate(
+            {"ip": "192.168.1.99", "mac": "AA:BB:CC:77:88:99", "vendor": "Espressif Inc.", "ports": []},
+        )
+        self.assertEqual(c_low["risk"], "low")
+
+        # Normal Apple phone -> None (safe)
+        c_safe = features.classify_camera_candidate(
+            {"ip": "192.168.1.20", "mac": "AA:BB:CC:00:11:22", "vendor": "Apple, Inc.", "kind": "phone", "ports": [62078]},
+        )
+        self.assertIsNone(c_safe)
+
 
 if __name__ == "__main__":
     unittest.main()

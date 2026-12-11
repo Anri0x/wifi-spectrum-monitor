@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hidden Camera & Spy Scanner — Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body data-page="cameras">
+  <div id="siteShell"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="page-hero-title">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="cam.title">Hidden Camera & Spy Device Scanner</h2>
+          <p data-i18n="cam.sub">Essential for Airbnb, hotels, and offices — scans for RTSP video streams, ONVIF cameras, Dahua/Hikvision ports, and hidden IoT chips.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="primary lg" id="camScanBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span data-i18n="cam.scanBtn">Scan room Wi-Fi</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="camVerdictWrap" class="hidden">
+      <div class="verdict-banner" id="camVerdictCard">
+        <div class="score-ring">
+          <strong id="camCountBig">0</strong>
+          <span data-i18n="cam.foundLabel">Found</span>
+        </div>
+        <div class="verdict-body">
+          <h3 id="camVerdictTitle">—</h3>
+          <p id="camVerdictDesc">—</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="cam.resultsTitle">Detected Cameras & Suspicious IoT Devices</h2>
+          <p class="muted" id="camScanMeta" data-i18n="cam.idleHint">Click “Scan room Wi-Fi” to inspect every device on this network for video streams and camera hardware.</p>
+        </div>
+        <span class="chip" id="camTimeChip" hidden></span>
+      </header>
+      <div id="camListBox" class="layers-grid">
+        <p class="muted" data-i18n="cam.waiting">Ready to scan your current Wi-Fi network.</p>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="cam.guideTitle">Physical Room Check (60 Seconds)</h2>
+            <p class="muted" data-i18n="cam.guideSub">Some spy cameras record to an SD card without Wi-Fi — check these spots too</p>
+          </div>
+        </header>
+        <ul class="action-list">
+          <li class="action-item">
+            <span class="action-badge high">1</span>
+            <div>
+              <strong data-i18n="cam.tip1.title">Turn off lights & use your phone camera</strong>
+              <div class="muted" data-i18n="cam.tip1.desc">Infrared night-vision LEDs are invisible to the naked eye, but glow purple/white on most smartphone front/rear cameras.</div>
+            </div>
+          </li>
+          <li class="action-item">
+            <span class="action-badge medium">2</span>
+            <div>
+              <strong data-i18n="cam.tip2.title">Flashlight lens reflection test</strong>
+              <div class="muted" data-i18n="cam.tip2.desc">Shine a phone flashlight slowly across smoke detectors, wall clocks, USB chargers, and TV boxes — camera lenses reflect a tiny bright blue/purple dot.</div>
+            </div>
+          </li>
+          <li class="action-item">
+            <span class="action-badge low">3</span>
+            <div>
+              <strong data-i18n="cam.tip3.title">Check mirrors & facing beds/desks</strong>
+              <div class="muted" data-i18n="cam.tip3.desc">Touch your fingernail to any mirror: on a normal mirror there is a gap between finger and reflection; on a two-way mirror there is zero gap.</div>
+            </div>
+          </li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="cam.safeTitle">Verified Non-Camera Devices</h2>
+            <p class="muted" data-i18n="cam.safeSub">Phones, laptops, and normal hardware with no camera ports or signatures</p>
+          </div>
+          <span class="chip" id="camSafeCount">0</span>
+        </header>
+        <div class="table-wrap short">
+          <table class="stack">
+            <thead>
+              <tr>
+                <th data-i18n="dev.col.device">Device</th>
+                <th data-i18n="dev.col.ip">IP</th>
+                <th class="right" data-i18n="dev.col.type">Type</th>
+              </tr>
+            </thead>
+            <tbody id="camSafeBody">
+              <tr><td colspan="3" class="empty" data-i18n="cam.waiting">Ready to scan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="shell.js"></script>
+  <script src="cameras.js"></script>
+</body>
+</html>
