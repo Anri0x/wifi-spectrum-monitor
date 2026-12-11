@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guest Wi-Fi QR Studio — Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body data-page="qr">
+  <div id="siteShell"></div>
+
+  <main>
+    <section class="page-hero no-print">
+      <div class="page-hero-title">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="qr.title">Guest Wi-Fi QR Code Studio</h2>
+          <p data-i18n="qr.sub">Let guests connect in 1 second with their phone camera — generated 100% locally on your machine.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="primary lg" id="qrAutoBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2"/></svg>
+          <span data-i18n="qr.autofill">Load current Wi-Fi</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="qr-studio">
+      <article class="card no-print">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="qr.formTitle">Network & Card Settings</h2>
+            <p class="muted" data-i18n="qr.formSub">Never leaves 127.0.0.1 — compatible with all iPhone & Android cameras</p>
+          </div>
+        </header>
+
+        <form id="qrForm" style="display:flex;flex-direction:column;gap:12px">
+          <div class="field">
+            <label for="qrSsidIn" data-i18n="qr.ssid">Wi-Fi Name (SSID)</label>
+            <input id="qrSsidIn" type="text" maxlength="64" required data-i18n-attr="placeholder:qr.ssidPh" />
+          </div>
+
+          <div class="field">
+            <label for="qrPassIn" data-i18n="qr.pass">Wi-Fi Password</label>
+            <div style="display:flex;gap:8px">
+              <input id="qrPassIn" type="password" maxlength="128" style="flex:1" data-i18n-attr="placeholder:qr.passPh" />
+              <button type="button" class="ghost" id="qrRevealBtn" data-i18n="qr.show">Show</button>
+              <button type="button" class="ghost" id="qrCopyPassBtn" data-i18n="qr.copyPass">Copy</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="qrAuthIn" data-i18n="qr.security">Encryption</label>
+              <select id="qrAuthIn">
+                <option value="WPA">WPA / WPA2 / WPA3</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass" data-i18n="qr.openNet">Open (No Password)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="qrStyleIn" data-i18n="qr.cardStyle">Card Style</label>
+              <select id="qrStyleIn">
+                <option value="modern" data-i18n="qr.style.modern">Modern Clean</option>
+                <option value="minimal" data-i18n="qr.style.minimal">Minimal Print</option>
+                <option value="badge" data-i18n="qr.style.badge">Dark Tech Badge</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:4px">
+            <label class="check-row">
+              <input type="checkbox" id="qrHiddenIn" />
+              <span data-i18n="qr.hiddenNet">Hidden SSID</span>
+            </label>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">
+            <button type="submit" class="primary" data-i18n="qr.generate">Update QR</button>
+            <button type="button" class="ghost" id="qrSvgBtn" data-i18n="qr.dlSvg">Download SVG</button>
+            <button type="button" class="ghost" id="qrPngBtn" data-i18n="qr.dlPng">Download PNG</button>
+            <button type="button" class="ghost" id="qrPrintBtn" data-i18n="qr.printCard">Print Guest Card</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px">
+        <div class="qr-card-preview" id="qrCardPreview">
+          <h3 id="qrCardTitle" data-i18n="qr.scanHeadline">Scan to Join Wi-Fi</h3>
+          <p class="qr-sub" id="qrCardSub" data-i18n="qr.scanHint">Point your iPhone or Android camera at the code</p>
+          <div class="qr-svg-box" id="qrSvgBox"></div>
+          <div class="qr-creds">
+            <div><span data-i18n="link.network">Network</span>: <strong id="qrDispSsid">—</strong></div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="shell.js"></script>
+  <script src="wifi-qr.js"></script>
+</body>
+</html>

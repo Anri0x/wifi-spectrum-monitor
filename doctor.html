@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Network Doctor — Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body data-page="doctor">
+  <div id="siteShell"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="page-hero-title">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="doc.title">Why is my internet slow? — Smart Doctor</h2>
+          <p data-i18n="doc.sub">1-click 6-layer diagnosis isolating Wi-Fi signal, router, neighbor channels, ISP line, DNS, and local apps.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="primary lg" id="runDocBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span data-i18n="doc.run">Run diagnosis</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="docVerdictWrap" class="hidden">
+      <div class="verdict-banner" id="docVerdictCard">
+        <div class="score-ring">
+          <strong id="docScore">—</strong>
+          <span data-i18n="doc.scoreLabel">Health</span>
+        </div>
+        <div class="verdict-body">
+          <h3 id="docVerdictTitle">—</h3>
+          <p id="docVerdictDesc">—</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="docLayersSection">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="doc.layersTitle">6-Layer Diagnostic Pipeline</h2>
+          <p class="muted" data-i18n="doc.layersSub">Each hop from your Wi-Fi card to the global internet tested independently</p>
+        </div>
+        <span class="chip" id="docTimeChip" hidden></span>
+      </header>
+      <div class="layers-grid" id="docLayersGrid">
+        <p class="muted" data-i18n="doc.idleHint">Click “Run diagnosis” to inspect all 6 network layers.</p>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="doc.actionsTitle">Recommended Fixes</h2>
+            <p class="muted" data-i18n="doc.actionsSub">Step-by-step instructions tailored to what we found</p>
+          </div>
+        </header>
+        <ul class="action-list" id="docActionsList">
+          <li class="muted" data-i18n="doc.noActionsYet">Run a diagnosis to get personalized recommendations.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="doc.histTitle">Recent Diagnoses</h2>
+            <p class="muted" data-i18n="doc.histSub">Compare past checks on this machine</p>
+          </div>
+        </header>
+        <div class="table-wrap short">
+          <table class="stack">
+            <thead>
+              <tr>
+                <th data-i18n="doc.col.time">Time</th>
+                <th data-i18n="doc.col.score">Score</th>
+                <th data-i18n="doc.col.verdict">Root Cause</th>
+                <th class="right" data-i18n="doc.col.pings">Router / ISP</th>
+              </tr>
+            </thead>
+            <tbody id="docHistBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="shell.js"></script>
+  <script src="doctor.js"></script>
+</body>
+</html>

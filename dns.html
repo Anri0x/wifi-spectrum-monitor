@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNS Speed Benchmark — Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body data-page="dns">
+  <div id="siteShell"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="page-hero-title">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="dns.title">Fastest DNS Benchmark</h2>
+          <p data-i18n="dns.sub">Tests raw UDP port-53 query speed from your exact ISP to Cloudflare, Google, Quad9, AdGuard, and your current DNS.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <input id="dnsCustomIn" type="text" maxlength="40" style="height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px;width:185px" data-i18n-attr="placeholder:dns.customPh" />
+        <button class="primary lg" id="dnsRunBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span data-i18n="dns.runBtn">Run DNS Benchmark</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="dnsWinnerWrap" class="hidden">
+      <div class="verdict-banner good" id="dnsWinnerCard">
+        <div class="score-ring">
+          <strong id="dnsWinMs">—</strong>
+          <span>ms</span>
+        </div>
+        <div class="verdict-body">
+          <h3 id="dnsWinTitle">—</h3>
+          <p id="dnsWinDesc">—</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="dns.chartTitle">Resolver Response Time Comparison</h2>
+          <p class="muted" id="dnsChartSub" data-i18n="dns.chartSub">Lower milliseconds = faster website opening</p>
+        </div>
+      </header>
+      <div class="dns-bars" id="dnsBarsBox">
+        <p class="muted" data-i18n="dns.idle">Running initial DNS benchmark…</p>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="dns.tableTitle">Detailed Resolver Metrics</h2>
+            <p class="muted" data-i18n="dns.tableSub">Includes cached + uncached domain queries</p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th data-i18n="dns.col.provider">Resolver</th>
+                <th data-i18n="dns.col.ip">Primary / Secondary</th>
+                <th data-i18n="dns.col.avg">Avg / Median</th>
+                <th class="right" data-i18n="dns.col.rel">Success</th>
+              </tr>
+            </thead>
+            <tbody id="dnsTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="dns.switchTitle">1-Click Switch Commands</h2>
+            <p class="muted" data-i18n="dns.switchSub">Apply the winning DNS server on your system (run in admin terminal)</p>
+          </div>
+        </header>
+        <div id="dnsCommandsBox" style="display:flex;flex-direction:column;gap:12px">
+          <p class="muted" data-i18n="dns.idle">Run benchmark to generate commands.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="shell.js"></script>
+  <script src="dns.js"></script>
+</body>
+</html>

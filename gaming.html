@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gaming & Call Stability — Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body data-page="gaming">
+  <div id="siteShell"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="page-hero-title">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="gm.title">Gaming & Video-Call Stability Center</h2>
+          <p data-i18n="gm.sub">Live jitter, packet loss, European game server latency, and real Bufferbloat (A+ to F) grading under load.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="ghost" id="gmToggleLiveBtn" type="button" data-i18n="gm.pauseLive">Pause live probe</button>
+        <button class="primary lg" id="gmBloatBtn" type="button" data-i18n="gm.runBloat">Run Bufferbloat Test</button>
+      </div>
+    </section>
+
+    <section class="readiness-grid" id="gmReadinessGrid">
+      <article class="ready-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="gm.r.fps">Competitive FPS</strong>
+          <span class="chip" id="gmBadgeFps">—</span>
+        </div>
+        <span class="muted" style="font-size:12px">CS2 · Valorant · Apex</span>
+      </article>
+      <article class="ready-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="gm.r.moba">MOBA & Sports</strong>
+          <span class="chip" id="gmBadgeMoba">—</span>
+        </div>
+        <span class="muted" style="font-size:12px">Dota 2 · LoL · EA FC</span>
+      </article>
+      <article class="ready-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="gm.r.cloud">Cloud Gaming</strong>
+          <span class="chip" id="gmBadgeCloud">—</span>
+        </div>
+        <span class="muted" style="font-size:12px">GeForce NOW · Xbox Cloud</span>
+      </article>
+      <article class="ready-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="gm.r.calls">4K Video Calls</strong>
+          <span class="chip" id="gmBadgeCalls">—</span>
+        </div>
+        <span class="muted" style="font-size:12px">Zoom · Google Meet · Discord</span>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="gm.chartTitle">Live Latency & Jitter Stream</h2>
+            <p class="muted" id="gmLiveStatsLine">—</p>
+          </div>
+          <div class="legend">
+            <span class="rx-dot"></span><span data-i18n="gm.leg.ext">Internet RTT</span>
+            <span class="tx-dot"></span><span data-i18n="gm.leg.jit">Jitter</span>
+          </div>
+        </header>
+        <canvas id="jitterCanvas"></canvas>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="gm.bloatTitle">Bufferbloat Grade (Lag Under Load)</h2>
+            <p class="muted" data-i18n="gm.bloatSub">Will your game lag when someone starts streaming or downloading?</p>
+          </div>
+        </header>
+        <div id="gmBloatBox">
+          <p class="muted" data-i18n="gm.bloatIdle">Click “Run Bufferbloat Test” to compare idle ping against full download & upload load.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="card">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="gm.regTitle">Game & Cloud Server Regions</h2>
+          <p class="muted" id="gmBestRegSub" data-i18n="gm.regSub">Real multi-sample RTT and jitter from your connection</p>
+        </div>
+        <button class="ghost small" id="gmRegBtn" type="button" data-i18n="gm.refreshReg">Ping regions</button>
+      </header>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th data-i18n="gm.col.region">Region</th>
+              <th data-i18n="gm.col.services">Games / Services</th>
+              <th data-i18n="gm.col.avg">Avg Ping</th>
+              <th data-i18n="gm.col.jitter">Jitter</th>
+              <th data-i18n="gm.col.loss">Packet Loss</th>
+              <th class="right" data-i18n="dev.col.status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="gmRegBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="shell.js"></script>
+  <script src="gaming.js"></script>
+</body>
+</html>

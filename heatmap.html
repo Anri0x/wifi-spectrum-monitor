@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Floorplan Heatmap — Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body data-page="heatmap">
+  <div id="siteShell"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="page-hero-title">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="hm.title">Interactive Wi-Fi Floorplan Heatmap</h2>
+          <p data-i18n="hm.sub">Walk through your rooms, click where you stand to pin live signal readings, draw walls, and find the best router spot.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="ghost" id="hmExportBtn" type="button" data-i18n="hm.exportPng">Export PNG</button>
+        <button class="ghost" id="hmResetBtn" type="button" data-i18n="hm.resetPlan">Reset plan</button>
+      </div>
+    </section>
+
+    <section class="heatmap-studio">
+      <article class="card">
+        <div class="heatmap-toolbar">
+          <button type="button" class="tool-btn active" data-tool="measure" data-i18n="hm.tool.measure">📍 Pin Live Signal</button>
+          <button type="button" class="tool-btn" data-tool="router" data-i18n="hm.tool.router">📡 Place Router</button>
+          <button type="button" class="tool-btn" data-tool="wall" data-i18n="hm.tool.wall">🧱 Draw Wall</button>
+          <button type="button" class="tool-btn" data-tool="room" data-i18n="hm.tool.room">⬜ Draw Room</button>
+
+          <select id="hmWallMat" class="ghost small" style="height:33px">
+            <option value="brick" data-i18n="hm.mat.brick">Brick (-8 dB)</option>
+            <option value="concrete" data-i18n="hm.mat.concrete">Concrete (-13 dB)</option>
+            <option value="drywall" data-i18n="hm.mat.drywall">Drywall (-3.5 dB)</option>
+            <option value="glass" data-i18n="hm.mat.glass">Glass (-2 dB)</option>
+          </select>
+
+          <input id="hmSpotLabel" type="text" maxlength="32" style="height:33px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:12.5px;width:145px" data-i18n-attr="placeholder:hm.spotPh" />
+
+          <label class="tool-btn" style="cursor:pointer">
+            <span data-i18n="hm.uploadPlan">🖼️ Floorplan Image</span>
+            <input id="hmBgInput" type="file" accept="image/*" hidden />
+          </label>
+          <button type="button" class="tool-btn hidden" id="hmClearBgBtn" data-i18n="hm.clearBg">Clear image</button>
+        </div>
+
+        <div class="heatmap-canvas-wrap">
+          <canvas id="heatmapCanvas" width="900" height="520"></canvas>
+        </div>
+
+        <div class="thermal-scale">
+          <span data-i18n="hm.weak">Weak (-88 dBm)</span>
+          <div class="thermal-grad"></div>
+          <span data-i18n="hm.strong">Strong (-38 dBm)</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">
+          <label class="check-row">
+            <input type="checkbox" id="hmShowAdvisor" checked />
+            <span data-i18n="hm.showAdvisor">Show ★ optimal router & ◆ repeater markers</span>
+          </label>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-mini" id="hmUndoPtBtn" data-i18n="hm.undoPoint">Undo point</button>
+            <button type="button" class="btn-mini" id="hmUndoWallBtn" data-i18n="hm.undoWall">Undo wall</button>
+          </div>
+        </div>
+      </article>
+
+      <aside style="display:flex;flex-direction:column;gap:14px">
+        <article class="card">
+          <header class="card-head tight">
+            <h2 data-i18n="hm.liveBox">Live Signal Right Now</h2>
+            <span class="chip good" id="hmLivePct">—</span>
+          </header>
+          <div style="font-size:26px;font-weight:700;font-variant-numeric:tabular-nums" id="hmLiveDbm">— dBm</div>
+          <p class="muted" style="font-size:12.5px;margin-top:4px" id="hmLiveMeta">—</p>
+        </article>
+
+        <article class="card">
+          <header class="card-head tight">
+            <h2 data-i18n="hm.covTitle">Coverage Summary</h2>
+          </header>
+          <dl class="facts" id="hmStatsFacts"></dl>
+        </article>
+
+        <article class="card">
+          <header class="card-head tight">
+            <h2 data-i18n="hm.advTitle">Placement Advisor</h2>
+          </header>
+          <p class="muted" style="font-size:12.5px;line-height:1.5" id="hmAdvisorText">—</p>
+          <div style="margin-top:10px">
+            <button type="button" class="primary" id="hmApplyOptBtn" style="width:100%" data-i18n="hm.applyOpt">Move router to ★ optimal spot</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <header class="card-head tight">
+            <h2 data-i18n="hm.ptsTitle">Measured Spots</h2>
+            <span class="chip" id="hmPtsCount">0</span>
+          </header>
+          <div class="table-wrap short" style="max-height:190px">
+            <table>
+              <tbody id="hmPtsBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="shell.js"></script>
+  <script src="heatmap.js"></script>
+</body>
+</html>

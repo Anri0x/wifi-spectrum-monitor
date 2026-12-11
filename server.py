@@ -30,6 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import extras
+import features
 
 PORT = int(os.environ.get("WIFI_MONITOR_PORT", "3456"))
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -912,6 +913,23 @@ def speed_test():
     return {"ok": True, "down": down, "up": up, "isp": detect_isp(),
             "latency": latencies[len(latencies) // 2] if latencies else None, "sources": sources}
 
+PAGE_ROUTES = {
+    "/": "index.html",
+    "/doctor": "doctor.html",
+    "/isp-report": "isp-report.html",
+    "/heatmap": "heatmap.html",
+    "/wifi-qr": "wifi-qr.html",
+    "/gaming": "gaming.html",
+    "/dns": "dns.html",
+}
+
+PRIVATE_FILES = {
+    "server.py", "extras.py", "features.py", "qrcode_gen.py",
+    "oui.csv", "history.json", "events.json", "devices_known.json",
+    "doctor_history.json", "isp_profile.json", "speed_history.json", "heatmap.json",
+}
+
+
 # --------------------------------------------------------------------------- http server
 class Handler(BaseHTTPRequestHandler):
     def _json(self, obj, status=200):
@@ -923,6 +941,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _read_body_json(self, max_bytes=3_000_000):
+        length = min(int(self.headers.get("Content-Length") or 0), max_bytes)
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        return json.loads(raw or b"{}")
+
     def _host_ok(self):
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
         return host in ("localhost", "127.0.0.1", "::1")
@@ -933,8 +956,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": "forbidden"}, 403)
         if path == "/api/wol":
             try:
-                length = min(int(self.headers.get("Content-Length") or 0), 512)
-                mac = json.loads(self.rfile.read(length) or b"{}").get("mac", "")
+                mac = self._read_body_json(512).get("mac", "")
                 extras.send_wol(mac, get_net_info().get("ip", ""))
                 return self._json({"ok": True})
             except Exception as exc:
@@ -945,6 +967,45 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
             except Exception as exc:
                 return self._json({"ok": False, "error": str(exc)}, 500)
+        if path == "/api/isp-report/profile":
+            try:
+                payload = self._read_body_json(8192)
+                features.save_isp_profile(ROOT, payload)
+                return self._json(features.build_isp_report(ROOT, RECORDER, METRICS["data"]))
+            except Exception as exc:
+                return self._json({"ok": False, "error": str(exc)}, 400)
+        if path == "/api/isp-report/verify":
+            try:
+                with busy():
+                    if not METRICS["data"]:
+                        sample_metrics()
+                    m = METRICS["data"] or {}
+                    gw_stats = features.probe_gateway_series(m.get("gateway", ""), run, IS_WIN, 4)
+                    ext_stats = features.probe_host_series("1.1.1.1", 443, 5, 1.1, 0.04)
+                    sp = speed_test()
+                    features.record_speed_run(ROOT, sp)
+                    live_probe = {"gateway": gw_stats, "internet": ext_stats, "speed": sp}
+                    return self._json(features.build_isp_report(ROOT, RECORDER, m, live_probe=live_probe))
+            except Exception as exc:
+                return self._json({"ok": False, "error": str(exc)}, 500)
+        if path == "/api/heatmap":
+            try:
+                payload = self._read_body_json(3_000_000)
+                return self._json(features.save_heatmap(ROOT, payload))
+            except Exception as exc:
+                return self._json({"ok": False, "error": str(exc)}, 400)
+        if path == "/api/wifi-qr":
+            try:
+                payload = self._read_body_json(4096)
+                res = features.generate_wifi_qr(
+                    payload.get("ssid", ""),
+                    payload.get("password", ""),
+                    payload.get("auth", "WPA"),
+                    payload.get("hidden", False),
+                )
+                return self._json(res)
+            except Exception as exc:
+                return self._json({"ok": False, "error": str(exc)}, 400)
         self._json({"ok": False}, 404)
 
     def do_GET(self):
@@ -953,7 +1014,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         parsed = urlparse(self.path)
-        path = parsed.path
+        path = parsed.path.rstrip("/") or "/"
         query = parse_qs(parsed.query)
         if path == "/api/history":
             hours = {"1h": 1, "6h": 6, "24h": 24}.get((query.get("range") or ["1h"])[0], 1)
@@ -987,14 +1048,45 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(scan_devices())
         if path == "/api/speedtest":
             with busy():
-                return self._json(speed_test())
+                res = speed_test()
+                features.record_speed_run(ROOT, res)
+                return self._json(res)
         if path == "/api/info":
             return self._json({"os": platform.system(), "python": platform.python_version(),
                                "oui": OUI_INFO})
-        rel = "index.html" if path == "/" else path.lstrip("/")
+        if path == "/api/doctor":
+            with busy():
+                if not METRICS["data"]:
+                    sample_metrics()
+                return self._json(features.run_doctor(ROOT, METRICS["data"], run, run_ps, IS_WIN))
+        if path == "/api/doctor/history":
+            return self._json({"history": features.get_doctor_history(ROOT)})
+        if path == "/api/isp-report":
+            if not METRICS["data"]:
+                sample_metrics()
+            return self._json(features.build_isp_report(ROOT, RECORDER, METRICS["data"]))
+        if path == "/api/heatmap":
+            return self._json(features.load_heatmap(ROOT))
+        if path == "/api/wifi-credentials":
+            m = METRICS["data"] or {}
+            return self._json(features.get_wifi_credentials(run, IS_WIN, m.get("ssid", "")))
+        if path == "/api/gaming/live":
+            m = METRICS["data"] or {}
+            return self._json(features.probe_live_jitter(m.get("gateway", ""), run, IS_WIN))
+        if path == "/api/gaming/regions":
+            return self._json(features.probe_gaming_regions())
+        if path == "/api/gaming/bufferbloat":
+            with busy():
+                return self._json(features.run_bufferbloat_test(DOWNLOAD_SOURCES, UPLOAD_TARGETS))
+        if path == "/api/dns/benchmark":
+            custom = (query.get("custom") or [""])[0]
+            m = METRICS["data"] or {}
+            return self._json(features.run_dns_benchmark(run, run_ps, IS_WIN, m.get("iface", ""), custom))
+
+        rel = PAGE_ROUTES.get(path) or path.lstrip("/")
         full = os.path.abspath(os.path.join(ROOT, rel))
-        if not full.startswith(ROOT) or not os.path.isfile(full) or rel in (
-                "server.py", "extras.py", "oui.csv", "history.json", "events.json", "devices_known.json"):
+        if (not full.startswith(ROOT) or not os.path.isfile(full)
+                or rel in PRIVATE_FILES or rel.startswith((".", "tests", "__pycache__"))):
             self.send_response(404)
             self.end_headers()
             return

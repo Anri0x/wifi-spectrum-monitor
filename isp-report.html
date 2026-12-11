@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISP Evidence Report — Wi-Fi Monitor</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body data-page="isp">
+  <div id="siteShell"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="page-hero-title">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="isp.title">ISP Evidence & SLA Audit Report</h2>
+          <p data-i18n="isp.sub">Prove whether outages or slow speeds come from your ISP while your home router is healthy.</p>
+        </div>
+      </div>
+      <div class="hero-actions no-print">
+        <button class="primary lg" id="ispVerifyBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span data-i18n="isp.verifyBtn">Run live verification</span>
+        </button>
+        <button class="ghost" id="ispPrintBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span data-i18n="isp.printBtn">Print / Save PDF</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card no-print">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="isp.planTitle">Your Contracted Plan Details</h2>
+          <p class="muted" data-i18n="isp.planSub">Enter your ISP tariff to calculate actual speed delivery percentage</p>
+        </div>
+      </header>
+      <form id="ispProfileForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="ispNameIn" data-i18n="isp.f.name">ISP Provider Name</label>
+            <input id="ispNameIn" type="text" maxlength="80" data-i18n-attr="placeholder:isp.f.namePh" />
+          </div>
+          <div class="field">
+            <label for="ispDownIn" data-i18n="isp.f.down">Promised Download (Mbps)</label>
+            <input id="ispDownIn" type="number" min="1" max="10000" value="100" />
+          </div>
+          <div class="field">
+            <label for="ispUpIn" data-i18n="isp.f.up">Promised Upload (Mbps)</label>
+            <input id="ispUpIn" type="number" min="1" max="10000" value="50" />
+          </div>
+          <div class="field">
+            <label for="ispAccIn" data-i18n="isp.f.acc">Account / Subscriber ID (optional)</label>
+            <input id="ispAccIn" type="text" maxlength="60" data-i18n-attr="placeholder:isp.f.accPh" />
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end">
+          <button class="primary" type="submit" data-i18n="isp.savePlan">Save plan</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" id="ispDocumentCard">
+      <header class="card-head">
+        <div>
+          <h2 id="ispReportHeading">Technical Audit Report</h2>
+          <p class="muted" id="ispReportMeta">—</p>
+        </div>
+        <span class="chip" id="ispSlaBadge">—</span>
+      </header>
+
+      <div class="proof-split">
+        <div class="proof-box">
+          <h3>
+            <span data-i18n="isp.localBoxTitle">1. Home Wi-Fi & Router Health</span>
+            <span class="chip good" id="ispLocalBadge">—</span>
+          </h3>
+          <dl class="facts" id="ispLocalFacts"></dl>
+        </div>
+
+        <div class="proof-box">
+          <h3>
+            <span data-i18n="isp.upstreamBoxTitle">2. ISP Upstream Delivery & Uptime</span>
+            <span class="chip" id="ispUpstreamBadge">—</span>
+          </h3>
+          <div id="ispSpeedMeters"></div>
+          <div class="divider"></div>
+          <dl class="facts" id="ispUpstreamFacts"></dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2 even">
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="isp.outagesTitle">24h Outage Evidence Log</h2>
+            <p class="muted" data-i18n="isp.outagesSub">Distinguishes ISP drops (router online) from local power/Wi-Fi drops</p>
+          </div>
+        </header>
+        <div class="table-wrap short">
+          <table class="stack">
+            <thead>
+              <tr>
+                <th data-i18n="isp.col.start">Start</th>
+                <th data-i18n="isp.col.dur">Duration</th>
+                <th data-i18n="isp.col.fault">Fault Side</th>
+              </tr>
+            </thead>
+            <tbody id="ispOutageBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2 data-i18n="isp.speedsTitle">Recorded Speed Tests</h2>
+            <p class="muted" data-i18n="isp.speedsSub">Independent multi-server measurements stored locally</p>
+          </div>
+        </header>
+        <div class="table-wrap short">
+          <table class="stack">
+            <thead>
+              <tr>
+                <th data-i18n="doc.col.time">Time</th>
+                <th data-i18n="kpi.down">Download</th>
+                <th data-i18n="kpi.up">Upload</th>
+                <th class="right" data-i18n="speed.latency">Latency</th>
+              </tr>
+            </thead>
+            <tbody id="ispSpeedBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="card no-print">
+      <header class="card-head">
+        <div>
+          <h2 data-i18n="isp.msgTitle">Ready-to-Send Support Complaint</h2>
+          <p class="muted" data-i18n="isp.msgSub">Copy and paste directly into your ISP’s support chat or email</p>
+        </div>
+        <button class="primary" id="ispCopyBtn" type="button" data-i18n="isp.copyMsg">Copy text</button>
+      </header>
+      <pre class="complaint-box" id="ispComplaintText">—</pre>
+    </section>
+  </main>
+
+  <footer class="muted" id="footer"></footer>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="shell.js"></script>
+  <script src="isp-report.js"></script>
+</body>
+</html>

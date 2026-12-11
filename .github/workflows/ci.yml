@@ -1,0 +1,82 @@
+name: CI / CD
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+        python-version: [ '3.10', '3.11', '3.12' ]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js (for JS syntax & i18n audit)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Byte-compile Python modules
+        run: python -m py_compile server.py extras.py features.py qrcode_gen.py
+
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          for f in *.js; do
+            node --check "$f"
+          done
+
+      - name: Run unit, i18n parity & live HTTP integration tests
+        run: python -m unittest discover -s tests -v
+
+  package-cd:
+    name: Package Distribution Bundle (CD)
+    needs: test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create zero-dependency release archive
+        run: |
+          mkdir -p dist/wifi-spectrum-monitor
+          cp server.py extras.py features.py qrcode_gen.py \
+             index.html doctor.html isp-report.html heatmap.html wifi-qr.html gaming.html dns.html \
+             style.css pages.css i18n.js shell.js app.js \
+             doctor.js isp-report.js heatmap.js wifi-qr.js gaming.js dns.js \
+             start.bat start.sh README.md LICENSE \
+             dist/wifi-spectrum-monitor/
+          cd dist && zip -r ../wifi-spectrum-monitor-bundle.zip wifi-spectrum-monitor
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wifi-spectrum-monitor-bundle
+          path: wifi-spectrum-monitor-bundle.zip
+
+      - name: Publish GitHub Release on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: wifi-spectrum-monitor-bundle.zip
+          generate_release_notes: true

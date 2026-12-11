@@ -14,6 +14,13 @@ Runs locally on `http://localhost:3456` — no cloud account, no telemetry, no `
 - **Live Security Audit:** Checks Wi-Fi encryption (`WPA2/WPA3`), Windows Firewall profiles, system proxy hijack, DNS server, ARP spoofing (duplicate gateway MAC), and risky open LAN ports (`Telnet`, `FTP`, `ADB`, `RDP`, `VNC`).
 - **Traffic, 24h History & Outage Log:** Live download/upload chart, active external TCP connections grouped by process, 24-hour signal & ping history with **CSV export**, and automatic outage logging.
 - **Multi-Server Speed Test:** Measures download, upload, and latency across independent servers and auto-detects your current public IP & ISP.
+- **Dedicated Multi-Page Tool Suite:**
+  - **`/doctor` — Smart Network Doctor:** 1-click 6-layer diagnosis isolating Wi-Fi signal, router, neighbor channel congestion, ISP packet loss, DNS speed, and local bandwidth hogs.
+  - **`/isp-report` — ISP Evidence & SLA Report:** Distinguishes upstream ISP drops (while your router stayed reachable) from local Wi-Fi issues, audits speed delivery vs. contracted plan, and generates a printable PDF / copy-paste support report.
+  - **`/heatmap` — Interactive Floorplan Wi-Fi Heatmap:** Draw walls/rooms or upload an apartment blueprint, walk around pinning live dBm readings, and get ★ optimal router & ◆ mesh repeater placement recommendations.
+  - **`/wifi-qr` — Guest Wi-Fi QR Studio:** Auto-loads current Wi-Fi credentials locally and renders scannable ISO/IEC 18004 QR guest cards (SVG/PNG/Print).
+  - **`/gaming` — Gaming & Video-Call Stability Center:** Live jitter & packet-loss stream, regional game/cloud server ping matrix, and real **Bufferbloat (`A+` to `F`)** grading under download/upload load.
+  - **`/dns` — DNS Speed Benchmark:** Raw RFC 1035 UDP port-53 benchmark across Cloudflare, Google, Quad9, AdGuard, OpenDNS, and your current ISP DNS with 1-click switch commands.
 - **Responsive UI, Dark/Light Theme & Bilingual (`EN` / `ქართული`).**
 
 ---
@@ -88,21 +95,39 @@ wifi-spectrum-monitor/
 ├── i18n.js        # English (EN) & Georgian (KA) translations
 ├── start.bat      # Windows launcher
 ├── start.sh       # Linux launcher
+├── features.py    # Smart Doctor, ISP Report, Heatmap RF, Gaming/Bufferbloat & DNS engines
+├── qrcode_gen.py  # Pure-Python ISO/IEC 18004 QR matrix & SVG encoder
+├── pages.css      # Multi-page navigation & dedicated tool styles
+├── shell.js       # Shared navigation, theme, i18n & heartbeat shell
+├── doctor.html    # Smart Network Doctor (/doctor)
+├── isp-report.html# ISP Evidence Report (/isp-report)
+├── heatmap.html   # Interactive Floorplan Heatmap (/heatmap)
+├── wifi-qr.html   # Guest Wi-Fi QR Studio (/wifi-qr)
+├── gaming.html    # Gaming & Call Stability (/gaming)
+├── dns.html       # DNS Speed Benchmark (/dns)
+├── tests/         # Unit, i18n parity & live HTTP integration test suite
+├── .github/       # GitHub Actions cross-OS CI/CD workflow
 ├── .gitignore     # Excludes local history, events & device cache
 └── LICENSE        # MIT License
+```
+
+### Running Tests
+```bash
+python -m unittest discover -s tests -v
 ```
 
 ---
 
 ## Privacy & Security
 
-- Binds strictly to `127.0.0.1:3456` and rejects non-localhost `Host` headers.
-- All local history (`history.json`), outage logs (`events.json`), and device memory (`devices_known.json`) stay on your machine and are excluded by `.gitignore`.
-- External requests are made only when running the **Speed Test** or on first startup to cache the public IEEE OUI vendor database (`oui.csv`).
+- Binds strictly to `127.0.0.1:3456`, rejects non-localhost `Host` headers, and requires `X-Requested-With` CSRF protection on all `POST` endpoints.
+- All local history (`history.json`), outage logs (`events.json`), device memory (`devices_known.json`), doctor history (`doctor_history.json`), ISP profile/speed logs (`isp_profile.json`, `speed_history.json`), and floorplan heatmaps (`heatmap.json`) stay on your machine and are excluded by `.gitignore`.
+- Guest Wi-Fi QR codes and saved OS Wi-Fi credential reads happen 100% locally in memory and never leave `127.0.0.1`.
+- External requests are made only when running the **Speed Test**, **Bufferbloat Test**, **Gaming Region Ping**, **DNS Benchmark**, or on first startup to cache the public IEEE OUI vendor database (`oui.csv`).
 
 ---
 
-## გაშვების ინსტრუქცია (ქართულად)
+## გაშვების ინსტრუქცია და ფუნქციები (ქართულად)
 
 - **Windows:** ორჯერ დააკლიკეთ `start.bat`-ს ან ტერმინალში გაუშვით `python server.py` და გახსენით `http://localhost:3456`. *(ზუსტი `dBm`-სა და მეზობლების არხებისთვის ჩართეთ Windows Location პარამეტრებში სამივე გადამრთველი).*
 - **Linux:** დააყენეთ `python3`, `iw`, `network-manager`, შემდეგ გაუშვით:
@@ -111,3 +136,11 @@ wifi-spectrum-monitor/
   ./start.sh
   ```
   და გახსენით `http://localhost:3456`.
+
+### დამატებითი გვერდები (საიტის სექციები)
+- **`/doctor` — ინტერნეტის ჭკვიანი ექიმი:** 1 კლიკით ამოწმებს 6-ვე დონეს (Wi-Fi, როუტერი, არხები, პროვაიდერი, DNS, ტრაფიკი) და აჩვენებს ზუსტ მიზეზს.
+- **`/isp-report` — პროვაიდერთან საჩივრის და SLA რეპორტი:** მიჯნავს პროვაიდერის წყვეტას სახლის როუტერისგან, ადარებს სიჩქარეს ტარიფს და ამზადებს PDF / მზა ტექსტს.
+- **`/heatmap` — ბინის Wi-Fi სითბური რუკა:** ოთახებისა და კედლების ხაზვა, ლაივ `dBm` წერტილების დასმა და როუტერის / Repeater-ის ოპტიმალური ადგილის რჩევა.
+- **`/wifi-qr` — სტუმრის Wi-Fi QR სტუდია:** ლოკალურად გენერირებული სკანირებადი QR კოდი (SVG / PNG / Print).
+- **`/gaming` — თამაშების და ვიდეო-ზარების სტაბილურობა:** ლაივ Jitter, ევროპის სერვერების Ping და Bufferbloat (`A+`..`F`) ტესტი.
+- **`/dns` — სწრაფი DNS-ის შერჩევა:** პირდაპირი UDP `port 53` ტესტი Cloudflare, Google, Quad9, AdGuard და პროვაიდერის DNS-ზე.

@@ -3,6 +3,10 @@ devices_known.json
 events.json
 history.json
 oui.csv
+doctor_history.json
+isp_profile.json
+speed_history.json
+heatmap.json
 
 # Python
 __pycache__/
